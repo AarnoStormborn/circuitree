@@ -1,0 +1,52 @@
+[project]
+name = "circuitree"
+version = "0.1.0"
+description = "Explore the circuits inside small language models"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.168.3",
+    "torch>=2.16.0",
+    "transformer-lens>=4.5.0",
+    "uvicorn[standard]>=0.58.0",
+]
+
+[project.scripts]
+circuitree = "circuitree.server:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[dependency-groups]
+dev = [
+    "httpx>=0.29.0",
+    "modal>=1.7.1",
+    "pytest>=9.2.0",
+    "ruff>=0.17.8",
+]
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = [
+    "E501",  # long lines are prose (model notes, explanations)
+    "E731",  # small named lambdas read well in the analyses
+    "E741",  # `l` for layer is the interpretability convention
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+# On Linux (CI, servers) install the CPU-only PyTorch build: a fraction of the
+# size of the default CUDA build. macOS wheels on PyPI are already CPU-only.
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux'" }]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true

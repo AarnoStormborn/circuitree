@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>circuitree — circuit explorer</title>
+<script>document.documentElement.dataset.mode = localStorage.getItem("circuitree-mode") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/style.css?v=13">
+<link rel="stylesheet" href="/static/themes.css?v=13">
+</head>
+<body>
+<div class="app">
+
+<nav id="tabs">
+  <div class="brand"><svg viewBox="0 0 24 24" class="glyph" aria-hidden="true"><circle cx="12" cy="4" r="2.2"/><circle cx="5" cy="13" r="2.2"/><circle cx="19" cy="13" r="2.2"/><circle cx="12" cy="20" r="2.2"/><path d="M12 6.2 5 10.8M12 6.2l7 4.6M5 15.2 12 17.8M19 15.2 12 17.8"/></svg>circuitree</div>
+  <button data-tab="guide" class="active"><span class="n"></span>Start here</button>
+  <div class="nav-label">Explore</div>
+  <button data-tab="atlas"><span class="n">1</span>Head atlas</button>
+  <button data-tab="inspect"><span class="n">2</span>Inspect a prompt</button>
+  <div class="nav-label">Find the circuit</div>
+  <button data-tab="attrib"><span class="n">3</span>Attribution</button>
+  <button data-tab="patch"><span class="n">4</span>Activation patching</button>
+  <button data-tab="ablate"><span class="n">5</span>Ablation</button>
+  <div class="selected-head" id="head-card"></div>
+</nav>
+
+<div class="stage">
+<header><div class="wrap">
+  <label class="pill pill-model" title="Model">
+    <span class="dot"></span>
+    <select id="model" aria-label="Model"></select>
+  </label>
+  <span id="modelinfo" class="meta"></span>
+  <span class="spacer"></span>
+  <label class="pill" title="Worked example">
+    <svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h13"/></svg>
+    <select id="preset" aria-label="Worked example"></select>
+  </label>
+  <button id="mode" class="mode" type="button" aria-label="Switch to dark mode" title="Switch light / dark">
+    <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+    <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>
+  </button>
+</div></header>
+<div class="context"><div class="wrap"><p id="model-note"></p><p id="preset-blurb"></p></div></div>
+
+<main class="wrap">
+
+<!-- GUIDE -->
+<section id="tab-guide" class="tab active">
+
+  <div class="hero hero-a">
+    <div>
+      <h1 class="display">Find out what each attention head does.</h1>
+      <p class="sub">A language model is a stack of small parts. Pick a behaviour, like copying a name, and trace it back to the few heads that produce it.</p>
+      <div class="hero-actions"><button class="btn primary" data-go="atlas">Open the head atlas</button><button class="btn" data-go="inspect">Inspect a prompt</button></div>
+    </div>
+    <figure class="plot" data-go="atlas">
+      <div class="plot-head"><b>Induction score per head</b><span id="plot-model"></span></div>
+      <div id="hero-atlas"></div>
+      <figcaption class="figcap" id="hero-atlas-cap"></figcaption>
+    </figure>
+  </div>
+
+  <div class="primer">
+    <div>
+      <h2 class="section-title">How to read a model</h2>
+      <p><span id="guide-model">GPT-2 small has <b>12 layers</b>, each with <b>12 attention heads</b> and one MLP.</span> Heads are named by layer and position: <code>9.9</code> is head 9 in layer 9.</p>
+    </div>
+    <dl class="terms">
+      <div><dt>Residual stream</dt><dd>The running vector for each token. Every head and MLP reads from it and adds its output back.</dd></div>
+      <div><dt>Attention head</dt><dd>Moves information between tokens: from where it looks, to the token doing the looking.</dd></div>
+      <div><dt>Circuit</dt><dd>The handful of heads and MLPs that together produce one behaviour.</dd></div>
+    </dl>
+  </div>
+
+  <div class="tools">
+    <div class="tool-group">
+      <h2>Explore</h2>
+      <button class="tool" data-go="atlas"><span class="n">1</span><h3>Head atlas</h3><p>Score every head on behaviours with a known signature: looking at the previous token, at an earlier copy, or at what followed that copy (induction).</p></button>
+      <button class="tool" data-go="inspect"><span class="n">2</span><h3>Inspect a prompt</h3><p>See the model’s prediction, where any head looks, and how the answer forms layer by layer.</p></button>
+    </div>
+    <div class="tool-group">
+      <h2>Find the circuit</h2>
+      <button class="tool" data-go="attrib"><span class="n">3</span><h3>Attribution</h3><p>How much each head pushes the answer over a wrong one, and how much removing it hurts.</p></button>
+      <button class="tool" data-go="patch"><span class="n">4</span><h3>Activation patching</h3><p>Swap one part between a clean and a corrupted prompt; parts that restore the answer carry the information.</p></button>
+      <button class="tool" data-go="ablate"><span class="n">5</span><h3>Ablation</h3><p>Switch off the heads you suspect and check that the behaviour breaks.</p></button>
+    </div>
+  </div>
+
+  <div class="exercise-wrap">
+    <div>
+      <h2 class="section-title">A first exercise</h2>
+      <p class="muted small">About 20 minutes, with GPT-2 small.</p>
+      <ol class="exercise">
+        <li>Open <b>Head atlas</b> and choose induction. Note the bright heads in layers 5–7, and click one.</li>
+        <li>Choose the <b>Induction</b> example, open <b>Inspect</b>, and view that head on the second <code>Durs</code>. Does it look at <code>ley</code>?</li>
+        <li>Switch to <b>Indirect object identification</b>. In <b>Attribution</b>, find the heads with the strongest positive effect: candidate name movers.</li>
+        <li>In <b>Activation patching</b>, see which heads restore the answer, and where the information moves in the residual stream.</li>
+        <li>In <b>Ablation</b>, knock out your candidates and watch the logit difference fall. Compare with a few random heads.</li>
+      </ol>
+    </div>
+    <div>
+      <h2 class="section-title">Then compare models</h2>
+      <p class="lead">Switch the model at the top and repeat. Do all models grow induction heads, and at the same relative depth? Does the IOI circuit look the same in a model trained on different data (Pythia), with local attention (GPT-Neo), or with only 2 layers (TinyStories)?</p>
+      <p class="lead">Some examples split into tokens differently in other models; the example menu marks those with ⚠.</p>
+      <p class="muted small">Logit difference is logit(answer) minus logit(wrong): positive means the model prefers the answer. <span class="pos-t">Blue</span> cells help the answer, <span class="neg-t">orange</span> cells hurt it.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ATLAS -->
+<section id="tab-atlas" class="tab">
+  <h1 class="display sm">Head atlas</h1>
+  <p class="lead">Each cell is one head, scored on a sequence of 40 random tokens repeated twice. Click a head to select it everywhere in the app.</p>
+  <div class="row">
+    <div class="seg" id="atlas-kind">
+      <button data-k="induction" class="active">Induction</button>
+      <button data-k="previous_token">Previous token</button>
+      <button data-k="duplicate_token">Duplicate token</button>
+      <button data-k="bos">Attention sink</button>
+    </div>
+  </div>
+  <p id="atlas-desc" class="muted"></p>
+  <div id="atlas-map" class="loading">Computing…</div>
+</section>
+
+<!-- INSPECT -->
+<section id="tab-inspect" class="tab">
+  <h1 class="display sm">Inspect a prompt</h1>
+  <p class="lead">Watch the model read a prompt: what it predicts, where each head looks, and how the answer forms layer by layer.</p>
+  <form id="inspect-form" class="composer">
+    <textarea name="prompt" rows="2" placeholder="Type a prompt…"></textarea>
+    <div class="bar"><span class="hint">Enter to run</span><span class="spacer"></span><button class="send" aria-label="Run">↑</button></div>
+  </form>
+  <div id="inspect-out"></div>
+</section>
+
+<!-- ATTRIBUTION -->
+<section id="tab-attrib" class="tab">
+  <h1 class="display sm">Attribution</h1>
+  <p class="lead">Which heads push the model towards the answer, and which ones does it actually depend on?</p>
+  <form id="attrib-form" class="composer">
+    <textarea name="prompt" rows="2" placeholder="Prompt…"></textarea>
+    <div class="bar">
+      <label class="field"><span>answer</span><input name="answer" placeholder="␣Mary"></label>
+      <label class="field"><span>vs</span><input name="wrong" placeholder="␣John"></label>
+      <span class="spacer"></span><button class="send" aria-label="Run">↑</button>
+    </div>
+  </form>
+  <p class="muted small">Answers must be single tokens. A leading space matters: <code>␣Mary</code> and <code>Mary</code> are different tokens.</p>
+  <div id="attrib-out"></div>
+</section>
+
+<!-- PATCHING -->
+<section id="tab-patch" class="tab">
+  <h1 class="display sm">Activation patching</h1>
+  <p class="lead">Two prompts that differ in one detail. Which components carry that detail to the answer?</p>
+  <div class="warn" id="patch-warn"></div>
+  <form id="patch-form" class="composer">
+    <div class="dual">
+      <label><span class="tag clean">clean</span><textarea name="clean" rows="1"></textarea></label>
+      <label><span class="tag corrupt">corrupted</span><textarea name="corrupted" rows="1"></textarea></label>
+    </div>
+    <div class="bar">
+      <label class="field"><span>clean answer</span><input name="answer"></label>
+      <label class="field"><span>corrupted answer</span><input name="wrong"></label>
+      <span class="spacer"></span><button class="send" aria-label="Run patching">↑</button>
+    </div>
+  </form>
+  <div id="patch-out"></div>
+</section>
+
+<!-- ABLATION -->
+<section id="tab-ablate" class="tab">
+  <h1 class="display sm">Ablation</h1>
+  <p class="lead">Click heads to add them to the knockout set, then run. <b>Zero</b> removes a head’s output entirely. <b>Mean</b> replaces it with its average over this prompt, which removes position-specific information more gently.</p>
+  <form id="ablate-form" class="composer">
+    <textarea name="prompt" rows="2" placeholder="Prompt…"></textarea>
+    <div class="bar">
+      <label class="field"><span>answer</span><input name="answer" placeholder="optional"></label>
+      <label class="field"><span>vs</span><input name="wrong" placeholder="optional"></label>
+      <label class="pill small"><select name="mode"><option value="zero">Zero ablation</option><option value="mean">Mean ablation</option></select></label>
+      <span class="spacer"></span><button class="send" aria-label="Run">↑</button>
+    </div>
+  </form>
+  <div class="row">
+    <span id="ablate-set" class="chips"></span>
+    <button type="button" id="ablate-clear" class="ghost">Clear set</button>
+  </div>
+  <div id="ablate-grid"></div>
+  <div id="ablate-out"></div>
+</section>
+
+</main>
+</div>
+</div>
+
+<div id="overlay"><div><div class="spinner"></div><div id="overlay-msg"></div></div></div>
+<div id="toast"></div>
+<script src="/static/app.js?v=13"></script>
+</body>
+</html>
