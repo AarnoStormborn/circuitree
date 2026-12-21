@@ -1,0 +1,66 @@
+/* Graph paper — a lab notebook. Light: cool paper and ink. Dark: the same notebook
+   at night, like a blueprint: navy paper, faint grid, brighter cobalt. html[data-mode]. */
+
+:root {
+  --display: "IBM Plex Sans Condensed", "IBM Plex Sans", sans-serif; --display-w: 600; --display-track: -0.015em;
+  --sans: "IBM Plex Sans", system-ui, sans-serif; --mono: "IBM Plex Mono", ui-monospace, monospace;
+  --fs-body: 14.5px; --r: 6px; --cell-r: 1px;
+}
+
+html, html[data-mode="light"] {
+  --scheme: light;
+  --bg: #e8edf2; --nav-bg: #e8edf2; --stage: #f3f6f9;
+  --grid: rgba(22, 32, 51, .045);
+  --panel: #ffffff; --panel-2: #eef2f6;
+  --line: #d6dde6; --line-2: #b8c3d0;
+  --ink: #162033; --ink-2: #3d4a5e; --muted: #6b7789;
+  --hover: #dfe6ee; --active: #ffffff;
+  --accent: #2445d4; --accent-ink: #ffffff; --accent-text: #2445d4;
+  --accent-soft: rgba(36, 69, 212, .09); --accent-line: rgba(36, 69, 212, .25);
+  --pos: 36, 69, 212; --neg: 214, 82, 20; --seq: 0, 128, 114;
+  --cell-line: rgba(22, 32, 51, .06); --cell-text: rgba(22, 32, 51, .5); --cell-text-hi: #ffffff;
+  --header-bg: rgba(243, 246, 249, .88); --overlay: rgba(243, 246, 249, .85);
+  --tip-bg: #162033; --tip-ink: #f3f6f9; --placeholder: #9aa5b4;
+  --shadow: 0 1px 0 rgba(22,32,51,.04), 0 12px 32px -18px rgba(22,32,51,.25); --panel-shadow: 0 1px 0 rgba(22,32,51,.04);
+  --composer-edge: rgb(var(--pos));
+  --warn-bg: #fff6e6; --warn-line: #f1d39a; --warn-ink: #7a4b00;
+}
+
+html[data-mode="dark"] {
+  --scheme: dark;
+  --bg: #0d1520; --nav-bg: #0d1520; --stage: #111b28;
+  --grid: rgba(150, 180, 230, .055);
+  --panel: #16222f; --panel-2: #1c2a3a;
+  --line: #243448; --line-2: #34485f;
+  --ink: #e4eaf3; --ink-2: #b2bfd0; --muted: #7b8ba0;
+  --hover: #172433; --active: #1c2a3a;
+  --accent: #7590ff; --accent-ink: #0d1520; --accent-text: #93a8ff;
+  --accent-soft: rgba(117, 144, 255, .14); --accent-line: rgba(117, 144, 255, .32);
+  --pos: 110, 140, 255; --neg: 255, 140, 74; --seq: 52, 208, 184;
+  --cell-line: rgba(228, 234, 243, .05); --cell-text: rgba(228, 234, 243, .5); --cell-text-hi: #0d1520;
+  --header-bg: rgba(17, 27, 40, .88); --overlay: rgba(13, 21, 32, .85);
+  --tip-bg: #e4eaf3; --tip-ink: #0d1520; --placeholder: #5d6d82;
+  --shadow: 0 1px 0 rgba(0,0,0,.2), 0 18px 40px -20px rgba(0,0,0,.6); --panel-shadow: none;
+  --composer-edge: rgb(var(--pos));
+  --warn-bg: rgba(255, 196, 92, .08); --warn-line: rgba(255, 196, 92, .3); --warn-ink: #ffd48a;
+}
+
+.stage {
+  background-color: var(--stage);
+  background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+.hero-a { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; align-items: start; padding-top: 8px; }
+.hero-a .display { font-size: clamp(42px, 5vw, 66px); padding-top: 28px; }
+.plot { background: var(--panel); border: 1px solid var(--line-2); padding: 22px 22px 16px; box-shadow: var(--shadow); cursor: pointer; }
+.plot-head { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; color: var(--muted); margin-bottom: 12px; }
+.plot-head b { font-family: var(--display); font-size: 16px; }
+.tool .n { color: var(--accent-text); }
+
+/* light / dark toggle */
+.mode { width: 34px; height: 34px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); color: var(--ink-2); cursor: pointer; }
+.mode:hover { color: var(--ink); border-color: var(--line-2); }
+.mode svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+html[data-mode="dark"] .mode .moon, html:not([data-mode="dark"]) .mode .sun { display: none; }
+
+@media (max-width: 1000px) { .hero-a { grid-template-columns: 1fr; } }
